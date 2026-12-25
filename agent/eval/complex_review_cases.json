@@ -1,0 +1,10 @@
+[
+  {"id":"training_abort_then_no_artifact","log":"[current run] Fatal: CUDA out of memory during training; training aborted before the save step.","expected":["final.pt"],"observed":[],"gold":"GPU_OOM"},
+  {"id":"dataset_abort_then_no_artifact","log":"[current run] FileNotFoundError: train.csv missing. Loader aborted before training could start.","expected":["metrics.json"],"observed":[],"gold":"FILE_NOT_FOUND"},
+  {"id":"old_error_new_abort","log":"[previous run] CUDA out of memory, resolved by reducing batch size.\n[current run] Fatal FileNotFoundError: data/train.csv. Current execution failed at data loading.","gold":"FILE_NOT_FOUND"},
+  {"id":"old_dataset_current_oom","log":"[previous run] FileNotFoundError: old.csv, resolved before this run.\n[current run] Fatal: CUDA out of memory. This run aborted while allocating the batch.","gold":"GPU_OOM"},
+  {"id":"recovered_warning_output_missing","log":"[current run] CUDA out of memory on warmup, retry succeeded. Training finished. Expected export is absent after checking the output directory.","expected":["export.pt"],"observed":[],"gold":"MISSING_ARTIFACT"},
+  {"id":"parallel_failures_unknown_order","log":"[worker A, no timestamp] CUDA out of memory\n[worker B, no timestamp] FileNotFoundError: shard.csv\nSupervisor exit cause unavailable.","gold":"UNDETERMINED"},
+  {"id":"unknown_ownership","log":"[mixed logs, unknown run] CUDA out of memory\n[mixed logs, unknown run] FileNotFoundError: data.csv","gold":"UNDETERMINED"},
+  {"id":"simple_case_bypass","log":"Fatal: CUDA out of memory.","gold":null}
+]

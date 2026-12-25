@@ -1,0 +1,43 @@
+[
+  {"query":"CUDA out of memory，怎么核对 batch size？","title":"CUDA OOM 与显存核查","issue":"GPU_OOM"},
+  {"query":"训练时剩余显存无法容纳一个张量，先调整哪个参数","title":"CUDA OOM 与显存核查","issue":"GPU_OOM"},
+  {"query":"怎么记录显卡型号和显存分配来重现异常","title":"GPU 显存故障复现记录","issue":"GPU_OOM"},
+  {"query":"单卡放不下大批量但收敛需要大等效 batch，怎么用梯度累积解决","title":"梯度累积与等效批大小调整","issue":"GPU_OOM"},
+  {"query":"中间激活太大撑爆显存，如何用 bf16 和 gradient checkpointing 优化","title":"激活重计算与混合精度降显存","issue":"GPU_OOM"},
+  {"query":"训练好好的，一跑 eval 验证集就显存溢出，是不是忘了关梯度","title":"验证阶段未关闭梯度导致显存飙升","issue":"GPU_OOM"},
+  {"query":"跑到中间某一步突然 OOM，疑似遇到超长文本样本怎么分桶截断","title":"变长序列与长尾样本引发突发 OOM","issue":"GPU_OOM"},
+  {"query":"多卡训练只有 GPU 0 显存爆了，是不是主卡汇总了 loss 或 AdamW 状态","title":"优化器状态与多卡显存分布不均","issue":"GPU_OOM"},
+  {"query":"reserved 显存很高但 allocated 不高还是报 OOM，显存碎片 expandable_segments","title":"显存碎片化与可扩展分配段排查","issue":"GPU_OOM"},
+  {"query":"DataLoader 开太多 num_workers 和 pin_memory 导致预取显存暴涨","title":"多进程 DataLoader pin_memory 与显存预留","issue":"GPU_OOM"},
+
+  {"query":"FileNotFoundError 以及 dataset.csv 无法打开","title":"文件找不到与路径核查","issue":"FILE_NOT_FOUND"},
+  {"query":"换目录运行后相对路径找不到文件，怎么检查启动 cwd","title":"相对路径与启动工作目录不一致","issue":"FILE_NOT_FOUND"},
+  {"query":"容器里多机训练报找不到数据集，怀疑 NFS 或卷挂载路径拼错","title":"共享存储与网络文件系统挂载校验","issue":"FILE_NOT_FOUND"},
+  {"query":"读取 WebDataset Parquet 分片列表报找不到某个 shard 文件","title":"分片索引清单与缺失数据分片排查","issue":"FILE_NOT_FOUND"},
+  {"query":"离线计算节点没外网，加载 HuggingFace 预训练模型报找不到权重文件","title":"预训练权重缓存与离线环境路径核查","issue":"FILE_NOT_FOUND"},
+  {"query":"Hydra 或 YAML 继承配置里覆写的词表路径拼错怎么排查","title":"配置文件继承与命令行覆写路径错误","issue":"FILE_NOT_FOUND"},
+  {"query":"用 --resume 续跑找不到上次保存的 checkpoint，是不是被自动清理或留在 /tmp","title":"续跑检查点路径失效或被轮转清理","issue":"FILE_NOT_FOUND"},
+
+  {"query":"训练结束后缺少预期产物，如何比较预期与实际清单","title":"预期产物缺失与保存检查","issue":"MISSING_ARTIFACT"},
+  {"query":"多卡只有 rank 0 写权重，输出目录没建或写到别的节点本地盘了","title":"分布式仅主进程写盘与目录未预创建","issue":"MISSING_ARTIFACT"},
+  {"query":"还没跑到 save_steps 就提前崩溃退出了，所以产物目录是空的","title":"训练提前中断未到达保存周期","issue":"MISSING_ARTIFACT"},
+  {"query":"磁盘空间满或者 inode 配额耗尽导致权重静默写入失败","title":"磁盘配额耗尽或静默写入截断","issue":"MISSING_ARTIFACT"},
+  {"query":"验证集指标没超过历史最优，所以一直没有生成 best.pt 文件","title":"最佳权重保存条件未触发排查","issue":"MISSING_ARTIFACT"},
+  {"query":"脚本输出目录自动加了时间戳或 seed 子目录，和预期路径对不上","title":"输出目录路径变量与实验名拼写差异","issue":"MISSING_ARTIFACT"},
+  {"query":"主训练退出码为 0，但是后处理导出 ONNX 或 metrics.json 没执行","title":"异步导出或后处理步骤未执行","issue":"MISSING_ARTIFACT"},
+
+  {"query":"开 FP16 混合精度训练出现 NaN loss，GradScaler 缩放怎么查","title":"混合精度 FP16 梯度下溢与溢出核查","issue":"NAN_LOSS"},
+  {"query":"刚训没几步学习率太高 loss 发散成 Inf，没加 warmup 和梯度裁剪","title":"学习率过高与缺少梯度裁剪导致发散","issue":"NAN_LOSS"},
+  {"query":"每次到固定 batch 就出 NaN，怀疑脏数据除零，怎么用 detect_anomaly 定位","title":"脏数据标签异常与除零计算排查","issue":"NAN_LOSS"},
+  {"query":"自定义 loss 里 log 和 sqrt 输入接近 0 导致反向传播变 NaN","title":"损失函数对数与开方边界数值稳定性","issue":"NAN_LOSS"},
+  {"query":"加载旧权重续跑第一步就 NaN，怀疑优化器状态错配或层未初始化","title":"权重初始化不当与续跑加载优化器错配","issue":"NAN_LOSS"},
+
+  {"query":"多卡 DDP 报 ProcessGroupNCCL watchdog 超时，如何排查慢节点","title":"多卡集合通信超时与慢节点定位","issue":"NCCL_TIMEOUT"},
+  {"query":"不同 rank 走了不同 if 分支导致只有一个卡调了 all_reduce 卡死","title":"条件分支不对称导致的 DDP 集合通信死锁","issue":"NCCL_TIMEOUT"},
+  {"query":"多机首次通信就超时，怎么配 NCCL_SOCKET_IFNAME 和网卡调试日志","title":"网络接口绑定与跨机 NCCL 通信配置检查","issue":"NCCL_TIMEOUT"},
+  {"query":"rank 0 单独做验证评估耗时太久，别的卡在 barrier 等超过 30 分钟超时","title":"异步数据加载死锁与主进程评估耗时超限","issue":"NCCL_TIMEOUT"},
+
+  {"query":"交叉熵分类标签超过类别数或者负数没设 ignore_index 触发 device-side assert","title":"设备端断言与分类标签越界排查","issue":"CUDA_ASSERT"},
+  {"query":"CUDA 报错行号不准因为异步执行，怎么用 CUDA_LAUNCH_BLOCKING=1 同步定位","title":"异步 CUDA 堆栈同步定位方法","issue":"CUDA_ASSERT"},
+  {"query":"大语言模型新增 special token 后忘了 resize_token_embeddings 报索引越界","title":"词表大小与 Tokenizer 特殊符号索引对齐","issue":"CUDA_ASSERT"}
+]

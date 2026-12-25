@@ -1,0 +1,279 @@
+[
+  {
+    "id": "cuda_traceback",
+    "materials": {
+      "logTail": "Epoch 2\nRuntimeError: CUDA out of memory. Tried to allocate 2 GiB.",
+      "configSummary": "batch=8"
+    },
+    "details": {
+      "exitCode": 1
+    },
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "GPU_OOM",
+        "source": "experiment:fixture@1",
+        "locator": "materials.logTail:2",
+        "excerpt": "RuntimeError: CUDA out of memory. Tried to allocate 2 GiB."
+      }
+    ],
+    "questions": []
+  },
+  {
+    "id": "oom_waits_for_config",
+    "materials": {
+      "logTail": "RuntimeError: HIP out of memory."
+    },
+    "details": {
+      "exitCode": 1
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [
+      {
+        "code": "GPU_OOM",
+        "source": "experiment:fixture@1",
+        "locator": "materials.logTail:1",
+        "excerpt": "RuntimeError: HIP out of memory."
+      }
+    ],
+    "questions": [
+      "configSummary"
+    ]
+  },
+  {
+    "id": "mixed_findings",
+    "materials": {
+      "logTail": "torch.cuda.OutOfMemoryError: allocation failed\nFileNotFoundError: '/data/train.csv'",
+      "configSummary": "batch=4"
+    },
+    "details": {
+      "exitCode": 1,
+      "expectedArtifacts": [
+        "outputs/a.pt",
+        "outputs/a.pt",
+        "outputs/b.pt"
+      ],
+      "observedArtifacts": [
+        "outputs/b.pt"
+      ]
+    },
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "GPU_OOM",
+        "source": "experiment:fixture@1",
+        "locator": "materials.logTail:1",
+        "excerpt": "torch.cuda.OutOfMemoryError: allocation failed"
+      },
+      {
+        "code": "FILE_NOT_FOUND",
+        "source": "experiment:fixture@1",
+        "locator": "materials.logTail:2",
+        "excerpt": "FileNotFoundError: '/data/train.csv'"
+      },
+      {
+        "code": "MISSING_ARTIFACT",
+        "source": "experiment:fixture@1",
+        "locator": "diagnosis.expectedArtifacts / diagnosis.observedArtifacts",
+        "excerpt": "outputs/a.pt"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "id": "attachment_citation",
+    "materials": {
+      "logTail": "loading dataset\n[Errno 2] No such file or directory: '/data/train.csv'",
+      "logAttachmentId": "fixture-upload"
+    },
+    "details": {
+      "exitCode": 2
+    },
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "FILE_NOT_FOUND",
+        "source": "attachment:fixture-upload",
+        "locator": "materials.logTail:2",
+        "excerpt": "[Errno 2] No such file or directory: '/data/train.csv'"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "id": "submitted_log_overrides_attachment",
+    "materials": {
+      "logTail": "RuntimeError: CUDA out of memory. Tried to allocate 2 GiB.",
+      "logAttachmentId": "fixture-upload",
+      "configSummary": "batch=4"
+    },
+    "details": {
+      "logTail": "FileNotFoundError: 'weights.pt'"
+    },
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "FILE_NOT_FOUND",
+        "source": "experiment:fixture@1",
+        "locator": "diagnosis.logTail:1",
+        "excerpt": "FileNotFoundError: 'weights.pt'"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "id": "explicit_empty_manifest",
+    "materials": {
+      "logTail": "任务结束"
+    },
+    "details": {
+      "expectedArtifacts": [
+        "best.pt"
+      ],
+      "observedArtifacts": []
+    },
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "MISSING_ARTIFACT",
+        "source": "experiment:fixture@1",
+        "locator": "diagnosis.expectedArtifacts / diagnosis.observedArtifacts",
+        "excerpt": "best.pt"
+      }
+    ],
+    "questions": []
+  },
+  {
+    "id": "unsupported_permission_error",
+    "materials": {
+      "logTail": "PermissionError: [Errno 13] Permission denied: '/tmp/run'"
+    },
+    "details": {
+      "exitCode": 2,
+      "expectedArtifacts": [
+        "best.pt"
+      ],
+      "observedArtifacts": [
+        "best.pt"
+      ]
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "logTail"
+    ]
+  },
+  {
+    "id": "no_material",
+    "materials": {},
+    "details": {},
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "exitCode",
+      "logTail",
+      "expectedArtifacts",
+      "observedArtifacts"
+    ]
+  },
+  {
+    "id": "complete_normal_run",
+    "materials": {
+      "logTail": "Epoch complete. Metrics saved."
+    },
+    "details": {
+      "exitCode": 0,
+      "expectedArtifacts": [
+        "best.pt"
+      ],
+      "observedArtifacts": [
+        "best.pt"
+      ]
+    },
+    "state": "NO_KNOWN_ISSUE",
+    "evidence": [],
+    "questions": []
+  },
+  {
+    "id": "negated_error",
+    "materials": {
+      "logTail": "No CUDA out of memory errors were observed."
+    },
+    "details": {
+      "exitCode": 1
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "logTail",
+      "expectedArtifacts",
+      "observedArtifacts"
+    ]
+  },
+  {
+    "id": "ambiguous_non_gpu_memory_error",
+    "materials": {
+      "logTail": "torch.OutOfMemoryError: DefaultCPUAllocator cannot allocate memory"
+    },
+    "details": {
+      "exitCode": 1
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "logTail",
+      "expectedArtifacts",
+      "observedArtifacts"
+    ]
+  },
+  {
+    "id": "negated_error_in_operator_note",
+    "materials": {
+      "logTail": "Operator note: this was not a CUDA out of memory error."
+    },
+    "details": {
+      "exitCode": 1
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "logTail",
+      "expectedArtifacts",
+      "observedArtifacts"
+    ]
+  },
+  {
+    "id": "unverified_observed_manifest",
+    "materials": {
+      "logTail": "Job completed"
+    },
+    "details": {
+      "exitCode": 0,
+      "expectedArtifacts": [
+        "best.pt"
+      ]
+    },
+    "state": "NEEDS_INFO",
+    "evidence": [],
+    "questions": [
+      "observedArtifacts"
+    ]
+  },
+  {
+    "id": "file_error_without_exit_code",
+    "materials": {
+      "logTail": "FileNotFoundError: 'labels.csv'"
+    },
+    "details": {},
+    "state": "ISSUE_FOUND",
+    "evidence": [
+      {
+        "code": "FILE_NOT_FOUND",
+        "source": "experiment:fixture@1",
+        "locator": "materials.logTail:1",
+        "excerpt": "FileNotFoundError: 'labels.csv'"
+      }
+    ],
+    "questions": []
+  }
+]
