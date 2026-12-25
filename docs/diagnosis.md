@@ -32,7 +32,7 @@ flowchart LR
 
 | 内容 | 源码入口 |
 |---|---|
-| 网页操作与接口 | [app.js](../backend/src/main/resources/static/app.js)、[OpenAPI](../backend/src/main/resources/static/openapi.yaml) |
+| 网页操作与接口 | [Vue 3 前端](../frontend/src/App.vue)、[OpenAPI](../backend/src/main/resources/static/openapi.yaml) |
 | 实验交接与诊断 HTTP 入口 | [RelayController.java](../backend/src/main/java/org/experimentrelay/controller/RelayController.java)、[DiagnosisController.java](../backend/src/main/java/org/experimentrelay/controller/DiagnosisController.java) |
 | 快照、反馈与 Java 到 Python 的调用 | [DiagnosisServiceImpl.java](../backend/src/main/java/org/experimentrelay/service/impl/DiagnosisServiceImpl.java)、[DiagnosisMapper.xml](../backend/src/main/resources/mapper/DiagnosisMapper.xml)、[AgentClient.java](../backend/src/main/java/org/experimentrelay/client/AgentClient.java) |
 | Python 入口、图编排与工具治理 | [relay_agent.py](../agent/relay_agent.py)、[diagnosis.py](../agent/diagnosis.py)、[harness.py](../agent/harness.py) |
