@@ -1,0 +1,781 @@
+openapi: 3.0.3
+info:
+  title: 实验接力公开 API
+  version: 0.5.1
+  description: 写入请求先读取 /session，并携带返回的 CSRF 请求头与会话 Cookie。组内模式先登录。
+servers:
+  - url: /api
+paths:
+  /team-memory:
+    get:
+      operationId: searchTeamReviews
+      summary: 在当前成员有权查看的实验中检索已发布复盘
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 240}}
+      responses:
+        '200':
+          description: 按主题和词面匹配重排，TAM 分数用于同分排序，最多十条
+          headers:
+            X-Search-Partial:
+              schema: {type: boolean}
+              description: 部分实验检索未完成
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/TeamMemoryEntry'}}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/related-memories:
+    get:
+      operationId: relatedTeamReviews
+      summary: 用当前诊断的异常码、阶段与主题匹配已确认复盘，不修改诊断
+      parameters:
+        - $ref: '#/components/parameters/ExperimentId'
+        - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: context, in: query, schema: {type: string, maxLength: 240}, description: 可选阶段或线索，请勿填写原始日志或敏感信息}
+      responses:
+        '200':
+          description: 最多三个同类历史案例，partial 表示范围截断或部分搜索失败
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision, state, partial, terms, matches]
+                properties:
+                  revision: {type: integer}
+                  state: {type: string, enum: [MATCHED, NEEDS_CONTEXT, EMPTY, SKIPPED]}
+                  partial: {type: boolean}
+                  terms: {type: string}
+                  matches:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      properties:
+                        entry: {$ref: '#/components/schemas/TeamMemoryEntry'}
+                        reason: {type: string}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/team-memory:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: readPublishedReview
+      responses:
+        '200':
+          description: 来源实验有访问权限且已有已发布复盘
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TeamMemoryEntry'}
+        '204': {description: 此次已确认排查尚未发布复盘}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: publishConfirmedTeamReview
+      summary: 实验拥有者为已确认排查发布一条复盘
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [summary]
+              properties:
+                summary: {type: string, minLength: 1, maxLength: 800}
+      responses:
+        '200':
+          description: 发布成功或相同内容已发布
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TeamMemoryEntry'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/feedback:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: diagnosisFeedback
+      responses:
+        '200': {description: 当前用户的复盘反馈}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: saveDiagnosisFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verdict]
+              properties:
+                verdict: {type: string, enum: [USEFUL, WRONG_PRIORITY, INSUFFICIENT_EVIDENCE]}
+                remarks: {type: string, maxLength: 400}
+      responses:
+        '200': {description: 保存当前用户对已确认排查的反馈}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/runtime:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: diagnosisRuntime
+      responses:
+        '200': {description: 执行状态 累计调用预算与最近100条工具审计}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/terminate:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: terminateDiagnosis
+      description: 沿用会话 CSRF和材料版本检查 终止后续工具调用 不强制取消远端计算
+      responses:
+        '200': {description: TERMINATED 幂等返回}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/report:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: diagnosisReport
+      responses:
+        '200':
+          description: 结构化结果 Markdown交接报告
+          content:
+            text/markdown:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: listDiagnosisRuns
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 10}
+      responses:
+        '200':
+          description: 倒序排查摘要列表。列表可在 Agent 停止时读取。
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DiagnosisRunPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: startDiagnosis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DiagnosisDetails'}
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/latest:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: latestDiagnosis
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: runId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: getDiagnosisRun
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: runId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: retryDiagnosisStart
+      description: 使用持久化启动快照重试原排查。已有检查点时返回当前结果；已确认时直接返回 Java 快照。旧版无启动快照或材料变化时返回 409。失败响应可携带 runId，便于显式重试。
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/resume:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: runId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: resumeDiagnosis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedRevision, details]
+              properties:
+                expectedRevision: {type: integer, minimum: 1}
+                details: {$ref: '#/components/schemas/DiagnosisDetails'}
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/diagnoses/{runId}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: runId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      operationId: confirmDiagnosis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedRevision]
+              properties:
+                expectedRevision: {type: integer, minimum: 1}
+      responses:
+        '200': {$ref: '#/components/responses/Diagnosis'}
+        '409': {$ref: '#/components/responses/Error'}
+  /session:
+    get:
+      operationId: getSession
+      responses:
+        '200':
+          description: 登录状态和当前 CSRF 令牌
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groupMode: {type: boolean}
+                  teamMemoryEnabled: {type: boolean}
+                  signedIn: {type: boolean}
+                  username: {type: string}
+                  csrfHeader: {type: string}
+                  csrfToken: {type: string}
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Java 服务可用
+  /experiments:
+    get:
+      operationId: listExperiments
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: 分页结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExperimentPage'}
+        '400': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createExperiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Materials'}
+      responses:
+        '201':
+          description: 登记完成
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Experiment'}
+        '400': {$ref: '#/components/responses/Error'}
+  /experiments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: getExperiment
+      responses:
+        '200': {$ref: '#/components/responses/Experiment'}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/materials:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    put:
+      operationId: replaceMaterials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedMaterialVersion, materials]
+              properties:
+                expectedMaterialVersion: {type: integer, minimum: 1}
+                materials: {$ref: '#/components/schemas/Materials'}
+      responses:
+        '200': {$ref: '#/components/responses/Experiment'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: getHandover
+      responses:
+        '200': {$ref: '#/components/responses/Handover'}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover/generate:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    post:
+      operationId: generateHandover
+      responses:
+        '200': {$ref: '#/components/responses/Handover'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover/confirm:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    post:
+      operationId: confirmHandover
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              properties:
+                expectedVersion: {type: integer, minimum: 1}
+      responses:
+        '200': {$ref: '#/components/responses/Handover'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover/reopen:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    post:
+      operationId: reopenHandover
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              properties:
+                expectedVersion: {type: integer, minimum: 1}
+      responses:
+        '200': {$ref: '#/components/responses/Experiment'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover/history:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: listHandoverHistory
+      responses:
+        '200':
+          description: 确认快照摘要
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/HistoryEntry'}
+  /experiments/{id}/handover/history/{version}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - $ref: '#/components/parameters/HandoverVersion'
+    get:
+      operationId: getHandoverSnapshot
+      responses:
+        '200':
+          description: 确认快照及当时的实验材料
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  handover: {$ref: '#/components/schemas/Handover'}
+                  materials: {$ref: '#/components/schemas/Materials'}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/handover/history/{version}/markdown:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - $ref: '#/components/parameters/HandoverVersion'
+    get:
+      operationId: exportHandoverMarkdown
+      responses:
+        '200':
+          description: Markdown 下载
+          content:
+            text/markdown:
+              schema: {type: string, format: binary}
+        '404': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/shares:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: listShares
+      responses:
+        '200': {$ref: '#/components/responses/Shares'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: shareExperiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Shares'}
+        '403': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/shares/{username}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: username
+        in: path
+        required: true
+        schema: {type: string}
+    delete:
+      operationId: revokeExperimentShare
+      responses:
+        '200': {$ref: '#/components/responses/Shares'}
+        '403': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/attachments:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+    get:
+      operationId: listAttachments
+      responses:
+        '200':
+          description: 附件列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Attachment'}
+    post:
+      operationId: uploadAttachment
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [expectedMaterialVersion, kind, file]
+              properties:
+                expectedMaterialVersion: {type: integer, minimum: 1}
+                kind: {type: string, enum: [LOG, CONFIG]}
+                file: {type: string, format: binary}
+      responses:
+        '200': {$ref: '#/components/responses/Experiment'}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+  /experiments/{id}/attachments/{attachmentId}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentId'
+      - name: attachmentId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      operationId: downloadAttachment
+      responses:
+        '200':
+          description: UTF-8 文本下载
+          content:
+            text/plain:
+              schema: {type: string, format: binary}
+        '404': {$ref: '#/components/responses/Error'}
+components:
+  parameters:
+    ExperimentId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    HandoverVersion:
+      name: version
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+  responses:
+    Diagnosis:
+      description: 排查结果与材料是否已变化
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              stale: {type: boolean}
+              confirmedAt: {type: string, format: date-time, nullable: true}
+              confirmedBy: {type: string, nullable: true}
+              result: {$ref: '#/components/schemas/DiagnosisResult'}
+    Shares:
+      description: 当前共享成员账号
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {type: string}
+    Experiment:
+      description: 实验记录
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Experiment'}
+    Handover:
+      description: 交接单
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Handover'}
+    Error:
+      description: 请求错误
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              status: {type: integer}
+              detail: {type: string}
+              code: {type: string}
+  schemas:
+    TeamMemoryEntry:
+      type: object
+      required: [summary, evidenceUrl, pageUrl, source]
+      properties:
+        summary: {type: string}
+        evidenceUrl: {type: string, description: 需当前成员权限的已确认排查 JSON}
+        pageUrl: {type: string, description: 定位到同一实验同一排查的工作台链接}
+        source:
+          type: object
+          properties:
+            experimentId: {type: string, format: uuid}
+            runId: {type: string, format: uuid}
+            name: {type: string}
+            materialVersion: {type: integer}
+            owner: {type: string}
+            confirmedBy: {type: string}
+            confirmedAt: {type: string, format: date-time}
+    DiagnosisDetails:
+      type: object
+      properties:
+        logTail: {type: string, maxLength: 12000}
+        configSummary: {type: string, maxLength: 5000}
+        exitCode: {type: integer, format: int32}
+        expectedArtifacts:
+          type: array
+          maxItems: 80
+          items: {type: string, maxLength: 400}
+        observedArtifacts:
+          type: array
+          maxItems: 80
+          items: {type: string, maxLength: 400}
+    DiagnosisRunPage:
+      type: object
+      properties:
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 50}
+        hasMore: {type: boolean}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              runId: {type: string, format: uuid}
+              materialVersion: {type: integer}
+              createdAt: {type: string, format: date-time}
+              createdBy: {type: string}
+              stale: {type: boolean}
+              confirmedAt: {type: string, format: date-time, nullable: true}
+              confirmedBy: {type: string, nullable: true}
+    DiagnosisResult:
+      type: object
+      properties:
+        runId: {type: string, format: uuid}
+        materialVersion: {type: integer}
+        revision: {type: integer}
+        status: {type: string, enum: [NEEDS_INFO, ISSUE_FOUND, NO_KNOWN_ISSUE]}
+        message: {type: string}
+        retrievalMode: {type: string, enum: [none, keyword, vector, hybrid]}
+        findings:
+          type: array
+          items: {$ref: '#/components/schemas/Entry'}
+        suggestions:
+          type: array
+          items: {$ref: '#/components/schemas/Entry'}
+        questions:
+          type: array
+          items: {type: object}
+        modelNote: {type: object, nullable: true}
+        caseReview:
+          type: object
+          nullable: true
+          description: 可选复杂证据复核，含优先项、弃权原因、原始引用及各角色用量。优先项供人工核查。
+        trace: {$ref: '#/components/schemas/DiagnosisTrace'}
+    DiagnosisTrace:
+      type: object
+      nullable: true
+      description: 最近一次改变排查结果的请求和阶段信息。旧记录可能为空。
+      properties:
+        requestId: {type: string, format: uuid}
+        operation: {type: string, enum: [start, resume]}
+        requestedRetrieval: {type: string, enum: [keyword, vector, hybrid]}
+        effectiveRetrieval: {type: string, enum: [none, keyword, vector, hybrid]}
+        candidateCount: {type: integer, minimum: 0}
+        citationCount: {type: integer, minimum: 0}
+        evidenceSources:
+          type: array
+          items: {type: string, enum: [attachment, submitted_log, saved_log, artifact_manifest]}
+        stages:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              outcome: {type: string}
+              durationMs: {type: number, minimum: 0}
+    Materials:
+      type: object
+      required: [name, goal, artifacts]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        goal: {type: string, enum: [RESUME, REPRODUCE]}
+        projectVersion: {type: string, nullable: true, maxLength: 80}
+        codeVersion: {type: string, nullable: true, maxLength: 160}
+        launchCommand: {type: string, nullable: true, maxLength: 2000}
+        configSummary: {type: string, nullable: true, maxLength: 5000}
+        logTail: {type: string, nullable: true, maxLength: 12000}
+        artifacts:
+          type: array
+          maxItems: 80
+          items: {type: string, minLength: 1, maxLength: 400}
+        selectedCheckpoint: {type: string, nullable: true, maxLength: 400}
+        simulated: {type: boolean, default: false}
+        logAttachmentId: {type: string, nullable: true, format: uuid}
+        configAttachmentId: {type: string, nullable: true, format: uuid}
+    Experiment:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        materialVersion: {type: integer}
+        createdAt: {type: string, format: date-time}
+        materials: {$ref: '#/components/schemas/Materials'}
+        owner: {type: string}
+    ExperimentPage:
+      type: object
+      properties:
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              materialVersion: {type: integer}
+              createdAt: {type: string, format: date-time}
+              handoverStatus: {type: string, nullable: true, enum: [NEEDS_INFO, READY, CONFIRMED, null]}
+              handoverStale: {type: boolean}
+              owner: {type: string}
+    Handover:
+      type: object
+      properties:
+        experimentId: {type: string, format: uuid}
+        version: {type: integer}
+        materialVersion: {type: integer}
+        status: {type: string, enum: [NEEDS_INFO, READY, CONFIRMED]}
+        stale: {type: boolean}
+        confirmedAt: {type: string, format: date-time, nullable: true}
+        confirmedBy: {type: string, nullable: true}
+        draft:
+          type: object
+          properties:
+            status: {type: string, enum: [NEEDS_INFO, READY]}
+            facts:
+              type: array
+              items: {$ref: '#/components/schemas/Entry'}
+            suggestions:
+              type: array
+              items: {$ref: '#/components/schemas/Entry'}
+            missing:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: {type: string}
+                  question: {type: string}
+                  options:
+                    type: array
+                    items: {type: string}
+            modelNote:
+              type: object
+              nullable: true
+              properties:
+                text: {type: string}
+                logQuote: {type: string}
+                knowledgeSource: {type: string}
+                knowledgeLocator: {type: string}
+    HistoryEntry:
+      type: object
+      properties:
+        version: {type: integer}
+        materialVersion: {type: integer}
+        confirmedAt: {type: string, format: date-time}
+        confirmedBy: {type: string}
+    Attachment:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        fileName: {type: string}
+        kind: {type: string, enum: [LOG, CONFIG]}
+        sizeBytes: {type: integer}
+        uploadedAt: {type: string, format: date-time}
+        uploadedBy: {type: string}
+    Entry:
+      type: object
+      properties:
+        code: {type: string}
+        phase: {type: string, enum: [训练, 验证, 启动, 恢复], description: 仅用于匹配的可选阶段提示}
+        text: {type: string}
+        evidence:
+          type: object
+          properties:
+            kind: {type: string, enum: [experiment, knowledge]}
+            source: {type: string}
+            locator: {type: string}
+            excerpt: {type: string}

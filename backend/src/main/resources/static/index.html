@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实验接力 · 科研实验交接助手</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true">↗</span> 实验接力</div>
+  <div class="account"><span id="account" class="environment">实验工作台</span><button id="logout" type="button" hidden>退出</button></div>
+</header>
+<section id="login-panel" class="panel login-panel" aria-labelledby="login-title" hidden>
+  <p class="eyebrow">课题组工作台</p><h1 id="login-title">登录实验接力</h1>
+  <form id="login-form">
+    <label>成员账号<input name="username" required autocomplete="username"></label>
+    <label>密码<input name="password" type="password" required autocomplete="current-password"></label>
+    <p id="login-error" role="status" class="message error" hidden></p>
+    <button class="primary" type="submit">登录</button>
+  </form>
+</section>
+<main id="workspace" class="workspace" hidden>
+  <aside class="sidebar">
+    <div class="side-title"><h2>实验记录</h2><button id="new" class="quiet" type="button">＋ 新建</button></div>
+    <div id="runs" class="run-list"></div>
+    <nav class="pager" aria-label="实验分页">
+      <button id="previous" type="button" aria-label="上一页">‹</button>
+      <span id="page"></span>
+      <button id="next" type="button" aria-label="下一页">›</button>
+    </nav>
+  </aside>
+  <section class="main">
+    <p class="eyebrow">研究工作台 / 实验交接</p>
+    <h1 id="title">登记一次实验</h1>
+    <p id="intro" class="intro">记录本次运行的材料，生成一张下次能打开继续用的交接单。</p>
+    <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+    <details id="team-memory" class="panel" hidden>
+      <summary>查找团队复盘</summary>
+      <form id="memory-search"><label>故障或发生阶段<input id="memory-query" required maxlength="240" placeholder="例如：验证阶段显存溢出"></label>
+        <button type="submit">查询已共享的复盘</button></form>
+      <div id="memory-results" aria-live="polite"></div>
+    </details>
+    <section id="diagnostics" class="panel" aria-labelledby="diagnosis-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">训练异常</p><h2 id="diagnosis-title">证据排查</h2></div>
+        <span id="diagnosis-status" class="badge" hidden></span></div>
+      <p id="diagnosis-message" class="muted">使用保存的实验材料，也可补充本轮排查专用的日志、退出码和产物。</p>
+      <details id="diagnosis-history" class="diagnosis-trace" hidden>
+        <summary>排查历史</summary>
+        <div id="diagnosis-history-runs" class="run-list"></div>
+        <div class="pager">
+          <button id="diagnosis-previous" type="button">上一页</button>
+          <button id="diagnosis-latest" type="button">查看最新</button>
+          <button id="diagnosis-next" type="button">下一页</button>
+        </div>
+      </details>
+      <div id="diagnosis-questions" class="missing"></div>
+      <div id="diagnosis-evidence" class="sheet-columns" hidden>
+        <section><h3>有证据的现象</h3><div id="diagnosis-findings"></div></section>
+        <section><h3>排查建议与出处</h3><div id="diagnosis-suggestions"></div></section>
+      </div>
+      <div id="diagnosis-note" class="note" hidden></div>
+      <section id="memory-related" class="note" hidden>
+        <h3>相似团队复盘 · 仅供对照</h3>
+        <p class="muted">对照历史处理条件，诊断结论仍以本次材料为准。此处内容不写入确认快照。</p>
+        <div id="memory-matches" aria-live="polite"></div>
+        <form id="memory-refine">
+          <label>补充阶段或线索（请勿粘贴原始日志和敏感信息）
+            <input id="memory-context" list="memory-topics" maxlength="240" placeholder="如验证、梯度记录、检查点或挂载">
+            <datalist id="memory-topics">
+              <option value="训练 批量"></option><option value="训练 序列长度"></option>
+              <option value="验证 梯度记录"></option><option value="验证 预测张量"></option>
+              <option value="启动 数据清单"></option><option value="启动 配置文件"></option>
+              <option value="恢复 检查点"></option><option value="恢复 挂载"></option>
+              <option value="混合精度"></option><option value="学习率"></option>
+              <option value="集合通信"></option><option value="索引越界"></option>
+            </datalist>
+          </label>
+          <button type="submit">重新匹配</button>
+          <button id="memory-similar" type="button">手动搜索团队复盘</button>
+        </form>
+      </section>
+      <p id="case-review" class="note" hidden></p>
+      <div id="matched-cases" class="note" hidden></div>
+      <div id="published-memory" class="note" hidden></div>
+      <form id="memory-publish" hidden>
+        <label>发布给有权查看本实验的成员
+          <textarea id="memory-summary" required maxlength="800" placeholder="写明故障出现的条件、采取的操作和验证结果"></textarea>
+        </label>
+        <button type="submit">发布本次已确认复盘</button>
+      </form>
+      <details id="diagnosis-feedback" hidden>
+        <summary>已确认排查的复盘反馈</summary>
+        <label>判断
+          <select id="feedback-verdict">
+            <option value="USEFUL">排查顺序有帮助</option>
+            <option value="WRONG_PRIORITY">排查优先项不正确</option>
+            <option value="INSUFFICIENT_EVIDENCE">证据不足</option>
+          </select>
+        </label>
+        <label>补充意见<textarea id="feedback-remarks" maxlength="400"></textarea></label>
+        <button id="feedback-save" type="button">保存我的反馈</button>
+      </details>
+      <details id="diagnosis-trace" class="diagnosis-trace" hidden>
+        <summary>查看排查链路</summary>
+        <div id="diagnosis-trace-body"></div>
+      </details>
+      <form id="diagnosis-form">
+        <fieldset id="diagnosis-fields">
+          <div class="form-grid">
+            <label>退出码<input name="exitCode" type="number" step="1" min="-2147483648" max="2147483647" placeholder="例如 1"></label>
+            <label>配置摘要<textarea name="configSummary" maxlength="5000" rows="2" placeholder="例如 batch size=16，输入尺寸=512"></textarea></label>
+            <label class="wide">补充日志<textarea name="logTail" maxlength="12000" rows="2" placeholder="留空沿用已登记的日志"></textarea></label>
+            <label>预期产物<textarea name="expectedArtifacts" rows="2" placeholder="每行一个文件路径"></textarea></label>
+            <label>实际产物<textarea name="observedArtifacts" rows="2" placeholder="每行一个，确认为空可留空"></textarea></label>
+          </div>
+          <label class="check"><input type="checkbox" name="checkedArtifacts"> 我已核查实际产物清单</label>
+        </fieldset>
+        <div class="actions">
+          <button id="diagnosis-start" type="submit">开始新排查</button>
+          <button id="diagnosis-retry" type="button" hidden>重试原排查</button>
+          <button id="diagnosis-resume" type="submit" class="primary" hidden>提交证据并继续</button>
+          <button id="diagnosis-confirm" type="button" class="primary" hidden>确认并保存排查</button>
+          <a id="diagnosis-report" hidden download="diagnosis-report.md">下载排查报告</a>
+          <button id="diagnosis-runtime" type="button" hidden>查看执行记录</button>
+          <button id="diagnosis-terminate" type="button" hidden>终止后续执行</button>
+        </div>
+      </form>
+    </section>
+    <section id="sheet" class="panel sheet" aria-labelledby="sheet-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">交接单</p><h2 id="sheet-title">复跑与续跑说明</h2></div><span id="status" class="badge"></span></div>
+      <p id="revision" class="muted"></p>
+      <div id="missing" class="missing"></div>
+      <div class="sheet-columns">
+        <section><h3>实验事实</h3><div id="facts"></div></section>
+        <section><h3>操作建议</h3><div id="suggestions"></div></section>
+      </div>
+      <div id="model-note" class="note" hidden></div>
+    </section>
+    <section class="panel">
+      <div class="section-head">
+        <div><p class="eyebrow">运行材料</p><h2 id="form-title">实验登记</h2></div>
+        <button id="sample" class="quiet" type="button">载入模拟样例</button>
+      </div>
+      <form id="materials">
+        <fieldset id="fields">
+          <div class="form-grid">
+            <label>实验名称<input name="name" required maxlength="120" placeholder="例如 FFTAT 基线试验"></label>
+            <label>交接目标<select name="goal"><option value="RESUME">从 checkpoint 续跑</option><option value="REPRODUCE">从头复跑</option></select></label>
+            <label>项目版本<input name="projectVersion" maxlength="80" placeholder="项目发布版本或实验版本"></label>
+            <label>代码版本<input name="codeVersion" maxlength="160" placeholder="提交编号或标签"></label>
+            <label class="wide">启动命令<textarea name="launchCommand" maxlength="2000" rows="2" placeholder="填入本次使用的命令"></textarea></label>
+            <label>配置摘要<textarea name="configSummary" maxlength="5000" rows="3" placeholder="配置路径或关键参数"></textarea></label>
+            <label>日志尾部<textarea name="logTail" maxlength="12000" rows="3" placeholder="粘贴关键日志，提交前请移除敏感内容"></textarea></label>
+            <label>产物清单<textarea name="artifacts" rows="3" placeholder="每行填写一个产物路径"></textarea></label>
+            <label>选定的续跑权重<input name="selectedCheckpoint" maxlength="400" placeholder="填入产物清单中的完整路径"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="simulated"> 本记录使用模拟材料</label>
+        </fieldset>
+        <div class="actions">
+          <button id="save" class="primary" type="submit">登记实验</button>
+          <button id="generate" type="button" hidden>生成交接单</button>
+          <button id="confirm" type="button" hidden>确认并保存交接单</button>
+          <button id="reopen" type="button" hidden>开启新一轮交接</button>
+        </div>
+      </form>
+    </section>
+    <section id="attachments" class="panel" aria-labelledby="attachment-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">原始材料</p><h2 id="attachment-title">附件</h2></div></div>
+      <p class="muted">支持 UTF-8 文本。上传后会更新对应的日志或配置字段。</p>
+      <form id="upload-form" class="inline-form">
+        <label>材料类别<select name="kind"><option value="LOG">训练日志</option><option value="CONFIG">配置摘要</option></select></label>
+        <label>文件<input name="file" type="file" required accept=".log,.txt,.yaml,.yml,.json,.toml,.ini,.md,text/plain"></label>
+        <button type="submit">上传并更新材料</button>
+      </form>
+      <ul id="attachment-list" class="resource-list"></ul>
+    </section>
+    <section id="history" class="panel" aria-labelledby="history-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">已确认快照</p><h2 id="history-title">交接历史</h2></div></div>
+      <ul id="history-list" class="resource-list"></ul>
+      <div id="archive" class="archive" hidden>
+        <div class="section-head"><h3 id="archive-title"></h3><button id="archive-close" type="button">关闭快照</button></div>
+        <div class="sheet-columns"><section><h3>实验事实</h3><div id="archive-facts"></div></section>
+          <section><h3>操作建议</h3><div id="archive-suggestions"></div></section></div>
+        <div id="archive-note" class="note" hidden></div>
+      </div>
+    </section>
+    <section id="collaborators" class="panel" aria-labelledby="collaborator-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">组内协作</p><h2 id="collaborator-title">共享成员</h2></div></div>
+      <form id="share-form" class="inline-form">
+        <label>成员账号<input name="username" required pattern="[a-z][a-z0-9_\-]{1,39}" maxlength="40"></label>
+        <button type="submit">共享实验</button>
+      </form>
+      <ul id="share-list" class="resource-list"></ul>
+    </section>
+  </section>
+</main>
+</body>
+</html>

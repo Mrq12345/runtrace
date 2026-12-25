@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.experimentrelay.mapper.DiagnosisMapper">
+    <insert id="saveStart">
+        INSERT INTO diagnosis_start_request (run_id, request_json) VALUES (#{id}, #{requestJson})
+    </insert>
+    <select id="startRequest" resultType="string">
+        SELECT request_json FROM diagnosis_start_request WHERE run_id = #{id}
+    </select>
+    <insert id="insert">
+        INSERT INTO diagnosis_run (id, experiment_id, material_version, created_at, created_by)
+        VALUES (#{run.id}, #{run.experimentId}, #{run.materialVersion}, #{run.createdAt}, #{run.createdBy})
+    </insert>
+
+    <select id="latest" resultType="org.experimentrelay.pojo.DiagnosisTypes$Run">
+        SELECT id, experiment_id, material_version, created_at, created_by
+        FROM diagnosis_run WHERE experiment_id = #{experimentId}
+        ORDER BY created_at DESC, id DESC LIMIT 1
+    </select>
+
+    <select id="get" resultType="org.experimentrelay.pojo.DiagnosisTypes$Run">
+        SELECT id, experiment_id, material_version, created_at, created_by
+        FROM diagnosis_run WHERE experiment_id = #{experimentId} AND id = #{id}
+    </select>
+
+    <select id="list" resultType="org.experimentrelay.pojo.DiagnosisTypes$RunSummary">
+        SELECT r.id AS run_id, r.material_version, r.created_at, r.created_by,
+               CASE WHEN r.material_version != #{currentVersion} THEN TRUE ELSE FALSE END AS stale,
+               c.confirmed_at, c.confirmed_by
+        FROM diagnosis_run r
+        LEFT JOIN diagnosis_confirmation c ON c.run_id = r.id
+        WHERE r.experiment_id = #{experimentId}
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="confirmation" resultType="org.experimentrelay.mapper.DiagnosisMapper$ConfirmationRow">
+        SELECT result_json, confirmed_at, confirmed_by FROM diagnosis_confirmation WHERE run_id = #{id}
+    </select>
+
+    <insert id="confirm">
+        INSERT INTO diagnosis_confirmation (run_id, result_json, confirmed_at, confirmed_by)
+        VALUES (#{id}, #{resultJson}, #{time}, #{actor})
+    </insert>
+    <select id="lockConfirmed" resultType="string">
+        SELECT run_id FROM diagnosis_confirmation WHERE run_id = #{id} FOR UPDATE
+    </select>
+    <select id="feedback" resultType="org.experimentrelay.pojo.DiagnosisTypes$Feedback">
+        SELECT verdict, remarks FROM diagnosis_feedback WHERE run_id = #{id} AND actor = #{actor}
+    </select>
+    <select id="lockFeedback" resultType="org.experimentrelay.pojo.DiagnosisTypes$Feedback">
+        SELECT verdict, remarks FROM diagnosis_feedback WHERE run_id = #{id} AND actor = #{actor} FOR UPDATE
+    </select>
+    <insert id="insertFeedback">
+        INSERT INTO diagnosis_feedback (run_id, actor, verdict, remarks)
+        VALUES (#{id}, #{actor}, #{value.verdict}, #{value.remarks})
+    </insert>
+    <update id="updateFeedback">
+        UPDATE diagnosis_feedback SET verdict = #{value.verdict}, remarks = #{value.remarks}
+        WHERE run_id = #{id} AND actor = #{actor}
+    </update>
+    <select id="recentReviewedCases" resultType="org.experimentrelay.mapper.DiagnosisMapper$ReviewedCaseRow">
+        SELECT r.id AS run_id, r.experiment_id, c.result_json, f.verdict, f.remarks
+        FROM diagnosis_feedback f
+        JOIN diagnosis_confirmation c ON c.run_id = f.run_id
+        JOIN diagnosis_run r ON r.id = f.run_id
+        JOIN experiment_run e ON e.id = r.experiment_id
+        WHERE f.actor = #{actor}
+          AND (e.owner_name = #{actor}
+               OR EXISTS (SELECT 1 FROM experiment_share s
+                          WHERE s.experiment_id = e.id AND s.member_name = #{actor}))
+        ORDER BY c.confirmed_at DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+    <sql id="visibleExperiment">
+        (e.owner_name = #{actor} OR EXISTS (SELECT 1 FROM experiment_share s
+         WHERE s.experiment_id = e.id AND s.member_name = #{actor}))
+    </sql>
+    <select id="publication" resultType="org.experimentrelay.mapper.DiagnosisMapper$Publication">
+        SELECT run_id, tam_message_id, summary FROM diagnosis_team_memory WHERE run_id = #{runId}
+    </select>
+    <select id="lockPublication" resultType="org.experimentrelay.mapper.DiagnosisMapper$Publication">
+        SELECT run_id, tam_message_id, summary FROM diagnosis_team_memory WHERE run_id = #{runId} FOR UPDATE
+    </select>
+    <insert id="recordPublication">
+        INSERT INTO diagnosis_team_memory (run_id, tam_message_id, summary)
+        VALUES (#{runId}, #{tamMessageId}, #{summary})
+    </insert>
+    <select id="visiblePublishedExperiments" resultType="string">
+        SELECT e.id FROM experiment_run e
+        JOIN diagnosis_run r ON r.experiment_id = e.id
+        JOIN diagnosis_team_memory m ON m.run_id = r.id
+        JOIN diagnosis_confirmation c ON c.run_id = r.id
+        WHERE <include refid="visibleExperiment"/>
+        GROUP BY e.id ORDER BY MAX(c.confirmed_at) DESC, e.id LIMIT #{limit}
+    </select>
+    <select id="visibleHits" resultType="org.experimentrelay.mapper.DiagnosisMapper$MemoryHit">
+        SELECT e.id AS experiment_id, r.id AS run_id, m.tam_message_id, m.summary,
+               e.name, r.material_version, e.owner_name AS owner, c.confirmed_by, c.confirmed_at,
+               <choose><when test="includeResult">c.result_json</when><otherwise>NULL</otherwise></choose> AS result_json
+        FROM diagnosis_team_memory m
+        JOIN diagnosis_run r ON r.id = m.run_id
+        JOIN diagnosis_confirmation c ON c.run_id = r.id
+        JOIN experiment_run e ON e.id = r.experiment_id
+        WHERE <include refid="visibleExperiment"/> AND m.tam_message_id IN
+        <foreach item="id" collection="ids" open="(" close=")" separator=",">#{id}</foreach>
+    </select>
+    <select id="visibleMemorySource" resultType="org.experimentrelay.mapper.DiagnosisMapper$MemorySource">
+        SELECT e.id AS experiment_id, r.id AS run_id, e.name, r.material_version,
+               e.owner_name AS owner, c.confirmed_by, c.confirmed_at
+        FROM experiment_run e
+        JOIN diagnosis_run r ON r.experiment_id = e.id
+        JOIN diagnosis_confirmation c ON c.run_id = r.id
+        WHERE e.id = #{experimentId} AND r.id = #{runId} AND <include refid="visibleExperiment"/>
+    </select>
+</mapper>

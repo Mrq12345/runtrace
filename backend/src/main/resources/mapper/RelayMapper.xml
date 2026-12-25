@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.experimentrelay.mapper.RelayMapper">
+    <resultMap id="experimentRow" type="org.experimentrelay.mapper.RelayRows$ExperimentRow">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="material_version" javaType="_int"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="material_json" javaType="string"/>
+            <arg column="owner_name" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="summaryRow" type="org.experimentrelay.mapper.RelayRows$ExperimentSummaryRow">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="name" javaType="string"/>
+            <arg column="material_version" javaType="_int"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="status" javaType="string"/>
+            <arg column="handover_material_version" javaType="int"/>
+            <arg column="owner_name" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="handoverRow" type="org.experimentrelay.mapper.RelayRows$HandoverRow">
+        <constructor>
+            <idArg column="version" javaType="_int"/>
+            <arg column="material_version" javaType="_int"/>
+            <arg column="status" javaType="string"/>
+            <arg column="confirmed_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="draft_json" javaType="string"/>
+            <arg column="confirmed_by" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="historyRow" type="org.experimentrelay.mapper.RelayRows$HistoryRow">
+        <constructor>
+            <idArg column="version" javaType="_int"/>
+            <arg column="material_version" javaType="_int"/>
+            <arg column="confirmed_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="confirmed_by" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="snapshotRow" type="org.experimentrelay.mapper.RelayRows$SnapshotRow">
+        <constructor>
+            <idArg column="version" javaType="_int"/>
+            <arg column="material_version" javaType="_int"/>
+            <arg column="confirmed_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="draft_json" javaType="string"/>
+            <arg column="confirmed_by" javaType="string"/>
+            <arg column="material_json" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="attachmentRow" type="org.experimentrelay.mapper.RelayRows$AttachmentRow">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="file_name" javaType="string"/>
+            <arg column="kind" javaType="string"/>
+            <arg column="size_bytes" javaType="_int"/>
+            <arg column="uploaded_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="uploaded_by" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="attachmentContentRow" type="org.experimentrelay.mapper.RelayRows$AttachmentContentRow">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="file_name" javaType="string"/>
+            <arg column="kind" javaType="string"/>
+            <arg column="size_bytes" javaType="_int"/>
+            <arg column="uploaded_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="uploaded_by" javaType="string"/>
+            <arg column="text_content" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="visibleExperiments">
+        SELECT id AS experiment_id FROM experiment_run WHERE owner_name = #{actor}
+        UNION
+        SELECT experiment_id FROM experiment_share WHERE member_name = #{actor}
+    </sql>
+
+    <insert id="insertExperiment">
+        INSERT INTO experiment_run (id, name, material_json, material_version, created_at, owner_name)
+        VALUES (#{id}, #{name}, #{materialJson}, #{materialVersion}, #{createdAt}, #{ownerName})
+    </insert>
+
+    <select id="lockExperiment" resultMap="experimentRow" flushCache="true" useCache="false">
+        SELECT id, material_version, created_at, material_json, owner_name
+        FROM experiment_run WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="listExperiments" resultMap="summaryRow">
+        SELECT e.id, e.name, e.material_version, e.created_at, e.owner_name, h.status,
+               h.material_version AS handover_material_version
+        FROM (<include refid="visibleExperiments"/>) visible
+        JOIN experiment_run e ON e.id = visible.experiment_id
+        LEFT JOIN handover_sheet h ON h.experiment_id = e.id
+        ORDER BY e.created_at DESC, e.id
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countExperiments" resultType="_long">
+        SELECT COUNT(*) FROM (<include refid="visibleExperiments"/>) visible
+    </select>
+
+    <select id="sharedWith" resultType="_boolean">
+        SELECT EXISTS (SELECT 1 FROM experiment_share WHERE experiment_id = #{id} AND member_name = #{memberName})
+    </select>
+
+    <select id="shares" resultType="string">
+        SELECT member_name FROM experiment_share WHERE experiment_id = #{id} ORDER BY member_name
+    </select>
+
+    <insert id="insertShare">
+        INSERT INTO experiment_share (experiment_id, member_name) VALUES (#{id}, #{memberName})
+    </insert>
+
+    <delete id="deleteShare">
+        DELETE FROM experiment_share WHERE experiment_id = #{id} AND member_name = #{memberName}
+    </delete>
+
+    <update id="replaceMaterials">
+        UPDATE experiment_run SET name = #{name}, material_json = #{materialJson}, material_version = #{materialVersion}
+        WHERE id = #{id}
+    </update>
+
+    <select id="handover" resultMap="handoverRow">
+        SELECT version, material_version, status, confirmed_at, draft_json, confirmed_by
+        FROM handover_sheet WHERE experiment_id = #{id}
+    </select>
+
+    <update id="updateDraft">
+        UPDATE handover_sheet
+        SET version = #{version}, material_version = #{materialVersion}, status = #{status}, draft_json = #{draftJson},
+            confirmed_at = NULL, confirmed_by = NULL
+        WHERE experiment_id = #{id}
+    </update>
+
+    <insert id="insertDraft">
+        INSERT INTO handover_sheet (experiment_id, version, material_version, status, draft_json)
+        VALUES (#{id}, #{version}, #{materialVersion}, #{status}, #{draftJson})
+    </insert>
+
+    <update id="confirm">
+        UPDATE handover_sheet SET status = 'CONFIRMED', confirmed_at = #{confirmedAt}, confirmed_by = #{confirmedBy}
+        WHERE experiment_id = #{id}
+    </update>
+
+    <insert id="insertSnapshot">
+        INSERT INTO handover_history (experiment_id, version, material_version, material_json,
+            draft_json, confirmed_at, confirmed_by)
+        VALUES (#{id}, #{version}, #{materialVersion}, #{materialJson}, #{draftJson}, #{confirmedAt}, #{confirmedBy})
+    </insert>
+
+    <select id="history" resultMap="historyRow">
+        SELECT version, material_version, confirmed_at, confirmed_by
+        FROM handover_history WHERE experiment_id = #{id} ORDER BY version DESC
+    </select>
+
+    <select id="snapshot" resultMap="snapshotRow">
+        SELECT version, material_version, confirmed_at, draft_json, confirmed_by, material_json
+        FROM handover_history WHERE experiment_id = #{id} AND version = #{version}
+    </select>
+
+    <insert id="insertAttachment">
+        INSERT INTO experiment_attachment (id, experiment_id, file_name, kind, text_content, size_bytes,
+            uploaded_at, uploaded_by)
+        VALUES (#{id}, #{experimentId}, #{fileName}, #{kind}, #{textContent}, #{sizeBytes}, #{uploadedAt}, #{uploadedBy})
+    </insert>
+
+    <select id="attachments" resultMap="attachmentRow">
+        SELECT id, file_name, kind, size_bytes, uploaded_at, uploaded_by
+        FROM experiment_attachment WHERE experiment_id = #{experimentId} ORDER BY uploaded_at DESC, id
+    </select>
+
+    <select id="attachment" resultMap="attachmentContentRow">
+        SELECT id, file_name, kind, size_bytes, uploaded_at, uploaded_by, text_content
+        FROM experiment_attachment WHERE experiment_id = #{experimentId} AND id = #{attachmentId}
+    </select>
+</mapper>
