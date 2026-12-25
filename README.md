@@ -8,6 +8,8 @@
 
 <br/>
 
+![Vue 3](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Java 21](https://img.shields.io/badge/Java-21-007396?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![MyBatis](https://img.shields.io/badge/MyBatis-3.0.5-CC2927?style=flat-square)
@@ -87,24 +89,26 @@ flowchart LR
 
 ## 界面预览
 
-> 本地真实启动截图（模拟实验与日志数据，无真实实验隐私）。
+> 基于 **Vue 3 + Vite** 构建的多视图单页应用（本地真实启动截图，模拟实验数据，无真实实验隐私）。
 
 <table>
   <tr>
-    <th align="center" width="50%">交接单工作台（实验事实、操作建议与已确认快照）</th>
-    <th align="center" width="50%">训练异常证据排查（KPI 概览、日志行级引用与 Runbook）</th>
+    <th align="center" width="50%">异常排查控制台（5 阶段管线、双角色互判与日志终端）</th>
+    <th align="center" width="50%">链路观测瀑布图（阶段耗时占比、Request ID 与历史时间线）</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/runtrace-workbench.png" alt="RunTrace 交接单工作台" width="100%"/></td>
     <td align="center"><img src="docs/images/runtrace-diagnosis.png" alt="RunTrace 异常排查控制台" width="100%"/></td>
+    <td align="center"><img src="docs/images/runtrace-trace.png" alt="RunTrace 链路观测瀑布图" width="100%"/></td>
+  </tr>
+  <tr>
+    <th align="center" width="50%">交接快照文档（元信息网格、启动命令与产物清单）</th>
+    <th align="center" width="50%">组内安全登录门户（分屏视觉头与 CSRF 会话入口）</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/runtrace-handover.png" alt="RunTrace 交接快照文档" width="100%"/></td>
+    <td align="center"><img src="docs/images/runtrace-login.png" alt="RunTrace 登录门户" width="100%"/></td>
   </tr>
 </table>
-
-<details>
-<summary><b>展开查看排查链路追踪（阶段耗时、requestId 与补证表单）</b></summary>
-<br/>
-<p align="center"><img src="docs/images/runtrace-evidence.png" alt="RunTrace 排查链路追踪" width="90%"/></p>
-</details>
 
 ---
 
@@ -157,6 +161,8 @@ flowchart LR
 
 ```text
 runtrace/
+├── frontend/                    # Vue 3 + Vite 多视图 SPA（构建输出至 backend static/）
+│   └── src/components/          # LoginPortal · DiagnosisView · TraceView · HandoverView
 ├── backend/                     # Java 21 / Spring Boot 3.5 控制面
 │   ├── pom.xml
 │   └── src/main/

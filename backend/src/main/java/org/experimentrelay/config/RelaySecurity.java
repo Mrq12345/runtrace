@@ -56,7 +56,7 @@ public class RelaySecurity {
         http.requestCache(cache -> cache.requestCache(new NullRequestCache()));
         http.exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         http.authorizeHttpRequests(access -> {
-            access.requestMatchers("/", "/index.html", "/style.css", "/app.js", "/openapi.yaml",
+            access.requestMatchers("/", "/index.html", "/assets/**", "/style.css", "/app.js", "/openapi.yaml",
                     "/api/health", "/api/session", "/login", "/error").permitAll();
             if (groupMode) {
                 access.anyRequest().authenticated();
