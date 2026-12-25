@@ -1,0 +1,58 @@
+{
+  "documents": 36,
+  "issues": [
+    "CUDA_ASSERT",
+    "FILE_NOT_FOUND",
+    "GPU_OOM",
+    "MISSING_ARTIFACT",
+    "NAN_LOSS",
+    "NCCL_TIMEOUT"
+  ],
+  "queries": 36,
+  "global_pool": {
+    "keyword": {
+      "recall@1": 0.9167,
+      "recall@3": 1.0,
+      "mrr@3": 0.9537,
+      "mean_ms_warm": 1.355,
+      "p95_ms_warm": 2.386
+    },
+    "vector": {
+      "recall@1": 0.8056,
+      "recall@3": 0.8889,
+      "mrr@3": 0.8426,
+      "mean_ms_warm": 15.529,
+      "p95_ms_warm": 23.854
+    },
+    "hybrid": {
+      "recall@1": 0.8889,
+      "recall@3": 1.0,
+      "mrr@3": 0.9398,
+      "mean_ms_warm": 17.409,
+      "p95_ms_warm": 28.024
+    }
+  },
+  "issue_scoped_pool": {
+    "keyword": {
+      "recall@1": 0.9444,
+      "recall@3": 1.0,
+      "mrr@3": 0.9676,
+      "mean_ms_warm": 0.698,
+      "p95_ms_warm": 1.334
+    },
+    "vector": {
+      "recall@1": 0.8333,
+      "recall@3": 0.9722,
+      "mrr@3": 0.8935,
+      "mean_ms_warm": 38.416,
+      "p95_ms_warm": 211.591
+    },
+    "hybrid": {
+      "recall@1": 0.9444,
+      "recall@3": 1.0,
+      "mrr@3": 0.9722,
+      "mean_ms_warm": 8.955,
+      "p95_ms_warm": 11.833
+    }
+  }
+}

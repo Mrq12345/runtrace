@@ -1,0 +1,45 @@
+{
+  "off": {
+    "iterations": 15,
+    "meanMs": 112.49,
+    "p50Ms": 113.55,
+    "p95Ms": 125.3,
+    "minMs": 94.41,
+    "maxMs": 125.3,
+    "meanTokens": 0
+  },
+  "single": {
+    "iterations": 15,
+    "meanMs": 438.79,
+    "p50Ms": 429.06,
+    "p95Ms": 581.03,
+    "minMs": 379.34,
+    "maxMs": 581.03,
+    "meanTokens": 423
+  },
+  "multi_serial": {
+    "iterations": 15,
+    "meanMs": 862.14,
+    "p50Ms": 866.27,
+    "p95Ms": 1044.45,
+    "minMs": 657.43,
+    "maxMs": 1044.45,
+    "meanTokens": 890
+  },
+  "multi_parallel": {
+    "iterations": 15,
+    "meanMs": 540.36,
+    "p50Ms": 511.42,
+    "p95Ms": 794.48,
+    "minMs": 396.61,
+    "maxMs": 794.48,
+    "meanTokens": 890,
+    "sse": {
+      "samples": 5,
+      "ttfeMeanMs": 67.65,
+      "ttfeP95Ms": 101.45,
+      "totalMeanMs": 544.07,
+      "episodicMemoryRecalled": true
+    }
+  }
+}
