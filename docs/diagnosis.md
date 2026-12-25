@@ -97,7 +97,7 @@ $env:RELAY_CASE_MODEL = 'deepseek-r1-distill-qwen-1.5b-q4_k_m'
 
 官方 API 的离线评测将模型对照命令的 `--url` 和 `--model` 替换为 `--provider deepseek --model deepseek-flash`，并在当前进程中设置 `DEEPSEEK_API_KEY`。
 
-## 实测与面试说明
+## 实测与设计说明
 
 ### Chroma 替换前后对照
 
