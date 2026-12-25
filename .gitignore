@@ -1,0 +1,12 @@
+target/
+.venv/
+__pycache__/
+*.pyc
+data/
+.env
+*.log
+*.sqlite
+*.db
+AGENTS.md
+.idea/
+.vscode/

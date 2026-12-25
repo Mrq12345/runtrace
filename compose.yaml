@@ -1,0 +1,40 @@
+services:
+  web:
+    build: ./backend
+    environment:
+      APP_BIND_ADDRESS: 0.0.0.0
+      AGENT_BASE_URL: http://agent:8000
+      RELAY_DB_URL: jdbc:h2:file:/app/data/relay;WRITE_DELAY=0
+      RELAY_GROUP_MODE: ${RELAY_GROUP_MODE:-false}
+      RELAY_GROUP_USERS: ${RELAY_GROUP_USERS:-}
+      RELAY_SECURE_COOKIE: ${RELAY_SECURE_COOKIE:-false}
+      AGENT_TIMEOUT: ${AGENT_TIMEOUT:-5s}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - relay-data:/app/data
+  agent:
+    build: ./agent
+    environment:
+      RELAY_OLLAMA_MODEL: ${RELAY_OLLAMA_MODEL:-}
+      RELAY_OLLAMA_URL: ${RELAY_OLLAMA_URL:-http://host.docker.internal:11434}
+      RELAY_MODEL_TIMEOUT: ${RELAY_MODEL_TIMEOUT:-3}
+      RELAY_GRAPH_DB: /app/data/diagnosis.sqlite
+      RELAY_EMBEDDING_CACHE: /app/data/embeddings
+      RELAY_CHROMA_DIR: /app/data/chroma
+      RELAY_DIAG_RETRIEVAL: ${RELAY_DIAG_RETRIEVAL:-keyword}
+      RELAY_CASE_REVIEW: ${RELAY_CASE_REVIEW:-off}
+      RELAY_CASE_PROVIDER: ${RELAY_CASE_PROVIDER:-openai-compatible}
+      RELAY_CASE_MODEL: ${RELAY_CASE_MODEL:-}
+      RELAY_CASE_MODEL_URL: ${RELAY_CASE_MODEL_URL:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - graph-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+volumes:
+  relay-data: {}
+  graph-data: {}
