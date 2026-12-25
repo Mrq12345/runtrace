@@ -91,19 +91,19 @@ flowchart LR
 
 <table>
   <tr>
-    <th align="center" width="50%">实验交接工作台（记录列表、材料登记与交接单）</th>
-    <th align="center" width="50%">训练异常证据排查（现象定位、出处引用与排查建议）</th>
+    <th align="center" width="50%">交接单工作台（实验事实、操作建议与已确认快照）</th>
+    <th align="center" width="50%">训练异常证据排查（KPI 概览、日志行级引用与 Runbook）</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/runtrace-workbench.png" alt="RunTrace 工作台" width="100%"/></td>
-    <td align="center"><img src="docs/images/runtrace-diagnosis.png" alt="RunTrace 异常排查" width="100%"/></td>
+    <td align="center"><img src="docs/images/runtrace-workbench.png" alt="RunTrace 交接单工作台" width="100%"/></td>
+    <td align="center"><img src="docs/images/runtrace-diagnosis.png" alt="RunTrace 异常排查控制台" width="100%"/></td>
   </tr>
 </table>
 
 <details>
-<summary><b>展开查看证据引用与排查链路表单截图</b></summary>
+<summary><b>展开查看排查链路追踪（阶段耗时、requestId 与补证表单）</b></summary>
 <br/>
-<p align="center"><img src="docs/images/runtrace-evidence.png" alt="RunTrace 证据与排查链路详情" width="90%"/></p>
+<p align="center"><img src="docs/images/runtrace-evidence.png" alt="RunTrace 排查链路追踪" width="90%"/></p>
 </details>
 
 ---

@@ -261,7 +261,26 @@ function renderDiagnosis() {
       + (diagnosis.confirmedAt ? " · 已由 " + diagnosis.confirmedBy + " 确认" : "")
       + (result.retrievalMode !== "none" ? " · " + ({ keyword: "关键词检索", vector: "向量检索", hybrid: "混合检索" })[result.retrievalMode] : "")
     : "使用保存的实验材料，也可补充本轮排查专用的日志、退出码和产物。";
-  if (!result) return;
+  if (!result) {
+    el("diagnosis-kpis").hidden = true;
+    return;
+  }
+  const retrievalNames = { none: "未检索", keyword: "关键词", vector: "Chroma 向量", hybrid: "Chroma 混合" };
+  const kpiBox = el("diagnosis-kpis");
+  kpiBox.replaceChildren();
+  const kpis = [
+    { label: "检出异常", value: String(result.findings.length) + " 项", sub: "已绑定原文行号", tone: result.findings.length ? "rose" : "emerald" },
+    { label: "命中建议", value: String(result.suggestions.length) + " 条", sub: "Runbook 出处核验", tone: "indigo" },
+    { label: "检索模式", value: retrievalNames[result.retrievalMode] || result.retrievalMode, sub: result.trace ? ("候选 " + result.trace.candidateCount + " 条") : "确定性链路", tone: "indigo" },
+    { label: "排查状态", value: diagnosis.confirmedAt ? "已确认" : (diagnosis.stale ? "已过期" : (result.status === "NEEDS_INFO" ? "待补证" : "待确认")), sub: "排查 v" + result.revision + " · 材料 v" + result.materialVersion, tone: diagnosis.confirmedAt ? "emerald" : (diagnosis.stale || result.status === "NEEDS_INFO" ? "amber" : "indigo") },
+  ];
+  for (const item of kpis) {
+    const tile = makeElement("div", "", "kpi-tile");
+    tile.dataset.tone = item.tone;
+    tile.append(makeElement("span", item.label, "kpi-label"), makeElement("strong", item.value, "kpi-value"), makeElement("span", item.sub, "kpi-sub"));
+    kpiBox.append(tile);
+  }
+  kpiBox.hidden = false;
   status.dataset.status = diagnosis.stale ? "STALE" : result.status;
   status.textContent = diagnosisLabels[status.dataset.status];
   if (!diagnosis.stale) {
@@ -371,8 +390,13 @@ function renderDiagnosisTrace(trace) {
     makeElement("p", "证据来源 " + (trace.evidenceSources.map(source => sources[source]).join("、") || "暂无"), "muted"));
   const stages = document.createElement("ul");
   for (const stage of trace.stages) {
-    stages.append(makeElement("li", (names[stage.name] ?? stage.name) + " · " + (outcomes[stage.outcome] ?? stage.outcome) + " · "
-      + stage.durationMs.toLocaleString(undefined, { maximumFractionDigits: 3 }) + " ms"));
+    const li = document.createElement("li");
+    li.append(
+      makeElement("span", names[stage.name] ?? stage.name, "stage-name"),
+      makeElement("span", outcomes[stage.outcome] ?? stage.outcome, "stage-outcome"),
+      makeElement("span", stage.durationMs.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " ms", "stage-ms")
+    );
+    stages.append(li);
   }
   body.append(stages);
 }

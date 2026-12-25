@@ -9,7 +9,17 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo" aria-hidden="true">↗</span> 实验接力</div>
+  <div class="brand-wrap">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      </span>
+      RunTrace
+      <span class="ver-pill">v0.5.1</span>
+    </div>
+    <span class="brand-divider" aria-hidden="true"></span>
+    <span class="brand-sub">科研训练异常排查与实验交接平台</span>
+  </div>
   <div class="account"><span id="account" class="environment">实验工作台</span><button id="logout" type="button" hidden>退出</button></div>
 </header>
 <section id="login-panel" class="panel login-panel" aria-labelledby="login-title" hidden>
@@ -32,9 +42,11 @@
     </nav>
   </aside>
   <section class="main">
-    <p class="eyebrow">研究工作台 / 实验交接</p>
-    <h1 id="title">登记一次实验</h1>
-    <p id="intro" class="intro">记录本次运行的材料，生成一张下次能打开继续用的交接单。</p>
+    <div class="hero-head">
+      <p class="eyebrow">Research Console / Experiment Handover</p>
+      <h1 id="title">登记一次实验</h1>
+      <p id="intro" class="intro">记录本次运行的材料，生成一张下次能打开继续用的交接单。</p>
+    </div>
     <p id="message" class="message" role="status" aria-live="polite" hidden></p>
     <details id="team-memory" class="panel" hidden>
       <summary>查找团队复盘</summary>
@@ -43,9 +55,10 @@
       <div id="memory-results" aria-live="polite"></div>
     </details>
     <section id="diagnostics" class="panel" aria-labelledby="diagnosis-title" hidden>
-      <div class="section-head"><div><p class="eyebrow">训练异常</p><h2 id="diagnosis-title">证据排查</h2></div>
+      <div class="section-head"><div><p class="eyebrow">训练异常</p><h2 id="diagnosis-title"><svg class="sec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>证据排查</h2></div>
         <span id="diagnosis-status" class="badge" hidden></span></div>
       <p id="diagnosis-message" class="muted">使用保存的实验材料，也可补充本轮排查专用的日志、退出码和产物。</p>
+      <div id="diagnosis-kpis" class="kpi-grid" hidden></div>
       <details id="diagnosis-history" class="diagnosis-trace" hidden>
         <summary>排查历史</summary>
         <div id="diagnosis-history-runs" class="run-list"></div>
@@ -129,7 +142,7 @@
       </form>
     </section>
     <section id="sheet" class="panel sheet" aria-labelledby="sheet-title" hidden>
-      <div class="section-head"><div><p class="eyebrow">交接单</p><h2 id="sheet-title">复跑与续跑说明</h2></div><span id="status" class="badge"></span></div>
+      <div class="section-head"><div><p class="eyebrow">交接单</p><h2 id="sheet-title"><svg class="sec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>复跑与续跑说明</h2></div><span id="status" class="badge"></span></div>
       <p id="revision" class="muted"></p>
       <div id="missing" class="missing"></div>
       <div class="sheet-columns">
